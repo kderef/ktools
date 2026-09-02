@@ -13,6 +13,12 @@ pub fn messagebox_err(title: &str, message: &str) {
 
         let _result = MessageBoxW(None, &message, &title, style);
     }
+
+    #[cfg(not(windows))]
+    {
+        // TODO
+        eprintln!("MESSAGEBOX: {title}: {message} ");
+    }
 }
 
 pub fn messagebox_yesno(title: &str, message: &str) -> bool {
@@ -31,5 +37,12 @@ pub fn messagebox_yesno(title: &str, message: &str) -> bool {
         let result = MessageBoxW(None, &message, &title, style);
 
         return result == IDYES;
+    }
+
+    #[cfg(not(windows))]
+    {
+        // TODO
+        eprintln!("MESSAGEBOX: {title}: {message} ");
+        return false;
     }
 }

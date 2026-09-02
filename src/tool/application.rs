@@ -1,3 +1,4 @@
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
 use iced::{
@@ -183,7 +184,7 @@ impl Tool for Applications {
                 let program = cmd[0];
                 let args = &cmd[1..];
 
-                let creation_flags = if create_new_console {
+                let _creation_flags = if create_new_console {
                     CREATE_NEW_CONSOLE
                 } else {
                     CREATE_NO_WINDOW
@@ -194,7 +195,8 @@ impl Tool for Applications {
                 } else {
                     let mut process = std::process::Command::new(program);
 
-                    process.creation_flags(creation_flags);
+                    #[cfg(windows)]
+                    process.creation_flags(_creation_flags);
 
                     let _result = process.args(args).spawn();
 
@@ -246,5 +248,6 @@ fn run_elevated(cmd: &str) {
 
 #[cfg(not(target_os = "windows"))]
 fn run_elevated(cmd: &str) {
-    compile_error!("TODO: implementation for your os goes HERE");
+    // TODO
+    eprintln!("ERROR: run elevated '$ {cmd}' not supported for this platform.");
 }

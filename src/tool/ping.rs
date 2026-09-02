@@ -6,11 +6,15 @@ use serde::{Deserialize, Serialize};
 use std::{
     io::{BufRead, BufReader},
     net::IpAddr,
-    os::windows::process::CommandExt,
     process::Stdio,
     sync::{Arc, Mutex, MutexGuard},
 };
+
+#[cfg(windows)]
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
+
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 
 use super::*;
 
@@ -81,11 +85,15 @@ fn ping_stream(host: String, child_handle: ChildHandle) -> impl futures::Stream<
         let host_addr = parts[0];
         let extra_args = &parts[1..];
 
-        let mut child = match std::process::Command::new("ping")
+        let mut proc = std::process::Command::new("ping");
+
+        #[cfg(windows)]
+        proc.creation_flags(CREATE_NO_WINDOW.0);
+
+        let mut child = match proc
             .arg(host_addr)
             .args(extra_args)
             .stdout(Stdio::piped())
-            .creation_flags(CREATE_NO_WINDOW.0)
             .spawn()
         {
             Ok(c) => c,

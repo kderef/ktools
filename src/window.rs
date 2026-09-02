@@ -146,8 +146,11 @@ impl WindowHandler {
                 cyBottomHeight: 1,
             };
             let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
-            succeeded
+            return succeeded;
         }
+
+        #[cfg(not(windows))]
+        return false;
     }
     /// Creates the margins around the windows where the user can drag to resize
     /// returns 3 elements:

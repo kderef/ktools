@@ -17,11 +17,15 @@
 //! # }
 //! ```
 
-#![cfg(windows)]
+// #![cfg(windows)]
 #![doc(html_root_url = "https://docs.rs/ipconfig/0.3.2/x86_64-pc-windows-msvc/ipconfig/")]
 
+#[cfg(windows)]
 extern crate widestring;
+
+#[cfg(windows)]
 extern crate windows_sys;
+
 mod adapter;
 mod bindings;
 

@@ -4,7 +4,8 @@ use std::{path::Path, process::Command};
 use winapi::um::winnt::{LANG_ENGLISH, SUBLANG_ENGLISH_US};
 
 fn get_build_date() -> String {
-    #[cfg(windows)]
+
+    if cfg!(target_os = "windows") {
     String::from_utf8(
         Command::new("cmd")
             .args(["/C", "echo", "%DATE%"])
@@ -13,6 +14,17 @@ fn get_build_date() -> String {
             .stdout,
     )
     .unwrap()
+    }
+
+    else if cfg!(target_os = "linux") {
+    String::from_utf8(
+        Command::new("date")
+            .args(["+\"%D\""])
+            .output().unwrap().stdout
+    ).unwrap()
+    } else {
+        todo!()
+    }
 }
 
 fn git_commit_hash() -> String {

@@ -61,7 +61,7 @@ pub enum IfType {
 }
 
 impl IfType {
-    pub fn description(self) -> &'static str {
+    pub const fn description(self) -> &'static str {
         match self {
             Self::Other | Self::Unsupported | Self::__Nonexhaustive => "unknown",
             Self::EthernetCsmacd => "Ethernet adapter",

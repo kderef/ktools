@@ -126,7 +126,7 @@ fn fetch_disks() -> Result<SystemValue, String> {
 
 fn fetch_graphics_card() -> Result<SystemValue, String> {
     #[cfg(windows)]
-    unsafe {
+    return unsafe {
         use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory, IDXGIFactory};
 
         let factory: IDXGIFactory = CreateDXGIFactory().map_err(|e| e.to_string())?;
@@ -138,5 +138,8 @@ fn fetch_graphics_card() -> Result<SystemValue, String> {
         let name = String::from_utf16_lossy(&desc.Description);
 
         Ok(SystemValue::Text(name.trim_end_matches('\0').to_string()))
-    }
+    };
+
+    #[cfg(target_os = "linux")]
+    return Ok(SystemValue::Text("Unknown Graphics Card".into())); // TODO
 }
