@@ -1,3 +1,6 @@
 fn main() {
-    println!("cargo:rustc-link-lib=iphlpapi");
+    // iphlpapi only exists on windows
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        println!("cargo:rustc-link-lib=iphlpapi");
+    }
 }

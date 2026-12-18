@@ -27,9 +27,10 @@ extern crate widestring;
 extern crate windows_sys;
 
 mod adapter;
+#[cfg(windows)]
 mod bindings;
 
-#[cfg(feature = "computer")]
+#[cfg(all(windows, feature = "computer"))]
 pub mod computer;
 pub mod error;
 

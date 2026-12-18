@@ -176,6 +176,12 @@ impl Tool for Settings {
     }
 }
 
+/// Name of the executable uploaded to each GitHub release for this platform
+#[cfg(windows)]
+const RELEASE_ASSET_NAME: &str = "ktools.exe";
+#[cfg(not(windows))]
+const RELEASE_ASSET_NAME: &str = "ktools-linux";
+
 pub fn get_latest_build_tag() -> Result<String, String> {
     const SOURCE_LINK: &str = env!("CARGO_PKG_REPOSITORY");
     let repo_name = SOURCE_LINK.splitn(4, '/').last().unwrap();
@@ -219,7 +225,7 @@ impl Settings {
 
             // A release was found and is not the same as the app
             Some(Ok(tag)) => Some(format!(
-                "{}/releases/download/{tag}/ktools.exe",
+                "{}/releases/download/{tag}/{RELEASE_ASSET_NAME}",
                 env!("CARGO_PKG_REPOSITORY")
             )),
             _ => None,
@@ -306,6 +312,10 @@ fn apply_update(new_exe_bytes: &[u8]) -> io::Result<()> {
 
     debug!("[SELF-UPDATE] writing {new_path:?}");
     fs::write(&new_path, new_exe_bytes)?;
+
+    // the downloaded file is not executable yet, so copy the permissions of the current exe
+    #[cfg(unix)]
+    fs::set_permissions(&new_path, fs::metadata(&current_exe)?.permissions())?;
 
     debug!("[SELF-UPDATE] rename {current_exe:?} -> {old_path:?}");
     fs::rename(&current_exe, &old_path)?;

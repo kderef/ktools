@@ -141,5 +141,75 @@ fn fetch_graphics_card() -> Result<SystemValue, String> {
     };
 
     #[cfg(target_os = "linux")]
-    return Ok(SystemValue::Text("Unknown Graphics Card".into())); // TODO
+    return linux_gpu_name().map(SystemValue::Text);
+}
+
+/// Finds the primary GPU through /sys/class/drm and looks up its name in the pci.ids database.
+#[cfg(target_os = "linux")]
+fn linux_gpu_name() -> Result<String, String> {
+    use std::{fs, path::PathBuf};
+
+    let read_id = |dev: &PathBuf, file: &str| -> Option<u16> {
+        let s = fs::read_to_string(dev.join(file)).ok()?;
+        u16::from_str_radix(s.trim().trim_start_matches("0x"), 16).ok()
+    };
+
+    // Only the cardN entries are GPUs, the others (card0-DP-1, renderD128, ...) are outputs/nodes
+    let mut cards: Vec<PathBuf> = fs::read_dir("/sys/class/drm")
+        .map_err(|e| e.to_string())?
+        .flatten()
+        .filter(|e| {
+            let name = e.file_name();
+            let name = name.to_string_lossy();
+            name.strip_prefix("card")
+                .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+        })
+        .map(|e| e.path().join("device"))
+        .collect();
+    cards.sort();
+
+    // Prefer the GPU the firmware booted with, like windows' first adapter.
+    let is_boot_vga = |dev: &PathBuf| {
+        fs::read_to_string(dev.join("boot_vga")).is_ok_and(|s| s.trim() == "1")
+    };
+    let device = cards
+        .iter()
+        .find(|d| is_boot_vga(d))
+        .or(cards.first())
+        .ok_or("No graphics card was found".to_owned())?;
+
+    let vendor_id = read_id(device, "vendor").ok_or("Unknown vendor".to_owned())?;
+    let device_id = read_id(device, "device").ok_or("Unknown device".to_owned())?;
+
+    let fallback_vendor = match vendor_id {
+        0x1002 => "AMD",
+        0x10de => "NVIDIA",
+        0x8086 => "Intel",
+        _ => "Unknown vendor",
+    };
+    let fallback = format!("{fallback_vendor} [{vendor_id:04x}:{device_id:04x}]");
+
+    let Some(db) = ["/usr/share/hwdata/pci.ids", "/usr/share/misc/pci.ids", "/usr/share/pci.ids"]
+        .iter()
+        .find_map(|p| fs::read_to_string(p).ok())
+    else {
+        return Ok(fallback);
+    };
+
+    let vendor_prefix = format!("{vendor_id:04x}  ");
+    let device_prefix = format!("\t{device_id:04x}  ");
+
+    let mut lines = db.lines().skip_while(|l| !l.starts_with(&vendor_prefix));
+    let Some(vendor) = lines.next().and_then(|l| l.strip_prefix(&vendor_prefix)) else {
+        return Ok(fallback);
+    };
+
+    let name = lines
+        // stop at the next vendor
+        .take_while(|l| l.is_empty() || l.starts_with('\t') || l.starts_with('#'))
+        .find_map(|l| l.strip_prefix(&device_prefix))
+        .map(|device| format!("{vendor} {device}"))
+        .unwrap_or(fallback);
+
+    Ok(name)
 }

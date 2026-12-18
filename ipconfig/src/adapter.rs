@@ -1,18 +1,33 @@
 #![allow(clippy::cast_ptr_alignment)]
 
 use std;
-use std::convert::TryFrom;
-use std::ffi::CStr;
 use std::net::IpAddr;
 
+#[cfg(windows)]
 use crate::error::*;
+
+#[cfg(windows)]
+use std::convert::TryFrom;
+#[cfg(windows)]
+use std::ffi::CStr;
+#[cfg(windows)]
 use socket2;
+#[cfg(windows)]
 use widestring::WideCString;
+#[cfg(windows)]
 use windows_sys::Win32::Foundation::ERROR_BUFFER_OVERFLOW;
+#[cfg(windows)]
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+#[cfg(windows)]
 use windows_sys::Win32::Networking::WinSock::AF_UNSPEC;
 
+#[cfg(windows)]
 use crate::bindings::*;
+
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::get_adapters;
 
 /// Represent an operational status of the adapter
 /// See IP_ADAPTER_ADDRESSES docs for more details
@@ -215,6 +230,7 @@ impl Adapter {
     }
 }
 
+#[cfg(windows)]
 /// Get all the network adapters on this machine.
 pub fn get_adapters() -> Result<Vec<Adapter>> {
     unsafe {
@@ -255,6 +271,7 @@ pub fn get_adapters() -> Result<Vec<Adapter>> {
     }
 }
 
+#[cfg(windows)]
 unsafe fn get_adapter(adapter_addresses_ptr: PIP_ADAPTER_ADDRESSES) -> Result<Adapter> {
     let adapter_addresses = adapter_addresses_ptr.read_unaligned();
     let adapter_name = CStr::from_ptr(adapter_addresses.AdapterName)
@@ -323,6 +340,7 @@ unsafe fn get_adapter(adapter_addresses_ptr: PIP_ADAPTER_ADDRESSES) -> Result<Ad
     })
 }
 
+#[cfg(windows)]
 unsafe fn socket_address_to_ipaddr(socket_address: &SOCKET_ADDRESS) -> IpAddr {
     let (_, sockaddr) = socket2::SockAddr::try_init(|storage, length| {
         let sockaddr_length = usize::try_from(socket_address.iSockaddrLength).unwrap();
@@ -338,6 +356,7 @@ unsafe fn socket_address_to_ipaddr(socket_address: &SOCKET_ADDRESS) -> IpAddr {
     sockaddr.as_socket().map(|s| s.ip()).unwrap()
 }
 
+#[cfg(windows)]
 unsafe fn get_dns_servers(
     mut dns_server_ptr: PIP_ADAPTER_DNS_SERVER_ADDRESS_XP,
 ) -> Result<Vec<IpAddr>> {
@@ -354,6 +373,7 @@ unsafe fn get_dns_servers(
     Ok(dns_servers)
 }
 
+#[cfg(windows)]
 unsafe fn get_gateways(mut gateway_ptr: PIP_ADAPTER_GATEWAY_ADDRESS_LH) -> Result<Vec<IpAddr>> {
     let mut gateways = vec![];
 
@@ -368,6 +388,7 @@ unsafe fn get_gateways(mut gateway_ptr: PIP_ADAPTER_GATEWAY_ADDRESS_LH) -> Resul
     Ok(gateways)
 }
 
+#[cfg(windows)]
 unsafe fn get_unicast_addresses(
     mut unicast_addresses_ptr: PIP_ADAPTER_UNICAST_ADDRESS_LH,
 ) -> Result<Vec<IpAddr>> {
@@ -384,6 +405,7 @@ unsafe fn get_unicast_addresses(
     Ok(unicast_addresses)
 }
 
+#[cfg(windows)]
 unsafe fn get_prefixes(mut prefixes_ptr: PIP_ADAPTER_PREFIX_XP) -> Result<Vec<(IpAddr, u32)>> {
     let mut prefixes = vec![];
 

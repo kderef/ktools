@@ -5,7 +5,7 @@ fn no_error_adapters() {
     println!("Adapters: {:#?}", ipconfig::get_adapters().unwrap());
 }
 
-#[cfg(feature = "computer")]
+#[cfg(all(windows, feature = "computer"))]
 #[test]
 fn no_error_computer() {
     println!(

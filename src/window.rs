@@ -9,13 +9,27 @@ use iced::{
     },
 };
 
-use crate::{base::*, debug, tool::Tool};
+#[cfg(windows)]
+use crate::debug;
+use crate::{base::*, tool::Tool};
 pub use iced::window::Direction;
 
 use crate::base::{BACKGROUND_TRANSPARENT, BOLD_DEFAULT};
 
 /// The space taken up by the top decorations (buttons, title bar text)
 pub const DECORATIONS_HEIGHT: f32 = 40.0;
+
+/// Radius of the window corners, when rounded corners are supported
+pub const CORNER_RADIUS: f32 = 8.0;
+
+/// Radius for elements touching a window corner. On linux the corners are not clipped by the
+/// compositor (like DWM does on windows), so they need to be rounded themselves.
+pub const fn corner_radius_inner() -> f32 {
+    if cfg!(target_os = "linux") { CORNER_RADIUS } else { 0.0 }
+}
+
+/// Minimum thickness of the invisible areas at the window edges used for resizing
+const MIN_RESIZE_MARGIN: f32 = 5.0;
 
 /// Will return `Some(icon)` ONLY in release builds, else `None`
 pub fn icon() -> Option<iced::window::Icon> {
@@ -88,7 +102,7 @@ impl WindowHandler {
             Message::GotRawID(raw_id) => {
                 let use_rounded = self.set_rounded_corners(raw_id);
 
-                self.window_border_radius = if use_rounded { 8.0 } else { 0.0 };
+                self.window_border_radius = if use_rounded { CORNER_RADIUS } else { 0.0 };
             }
             Message::Close => {
                 if let Some(id) = self.window_id {
@@ -119,7 +133,7 @@ impl WindowHandler {
 
     /// Tries to set the window's corners to be rounded.
     /// returns: `true` on success, `false` on failure.
-    pub fn set_rounded_corners(&self, window_id: u64) -> bool {
+    pub fn set_rounded_corners(&self, _window_id: u64) -> bool {
         #[cfg(windows)]
         unsafe {
             use std::ffi::c_void;
@@ -128,7 +142,7 @@ impl WindowHandler {
             use windows::Win32::Graphics::Dwm::*;
             use windows::Win32::UI::Controls::MARGINS;
 
-            let hwnd = HWND(window_id as *mut _);
+            let hwnd = HWND(_window_id as *mut _);
             let preference = DWMWCP_ROUND;
 
             let succeeded = DwmSetWindowAttribute(
@@ -149,7 +163,11 @@ impl WindowHandler {
             return succeeded;
         }
 
-        #[cfg(not(windows))]
+        // The window is transparent (see main.rs), `container()` draws the rounded background.
+        #[cfg(target_os = "linux")]
+        return true;
+
+        #[cfg(not(any(windows, target_os = "linux")))]
         return false;
     }
     /// Creates the margins around the windows where the user can drag to resize
@@ -160,7 +178,9 @@ impl WindowHandler {
     pub fn resize_areas(&self) -> [Element<'_, crate::Message>; 3] {
         let resize_area = |dir, int| {
             let f = Length::Fill;
-            let m = Length::from(self.window_border_radius / 1.5);
+            // without rounded corners (e.g. on linux) the radius is 0, which would make
+            // the areas impossible to grab, so always keep a minimum size.
+            let m = Length::from((self.window_border_radius / 1.5).max(MIN_RESIZE_MARGIN));
 
             let (w, h) = match dir {
                 Direction::North | Direction::South => (f, m),
@@ -200,9 +220,13 @@ impl WindowHandler {
         container(content)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(|_theme: &Theme| container::Style {
+            .style(|theme: &Theme| container::Style {
                 text_color: None,
-                background: None,
+                // on windows the background is drawn by iced itself, on linux the window is
+                // transparent so we draw it here to get rounded corners.
+                background: cfg!(target_os = "linux").then(|| {
+                    Background::Color(theme.extended_palette().background.base.color)
+                }),
                 border: Border {
                     color: Color::TRANSPARENT,
                     width: 0.0,
@@ -252,6 +276,10 @@ impl WindowHandler {
                 background: Some(Background::Color(
                     theme.extended_palette().background.base.color,
                 )),
+                border: Border {
+                    radius: Radius::default().top_right(corner_radius_inner()),
+                    ..Default::default()
+                },
                 ..Default::default()
             });
 
@@ -260,13 +288,13 @@ impl WindowHandler {
     }
 
     /// allow the newly spawned process to grab window focus
-    pub fn allow_set_foreground_window(&mut self, pid: u32) {
+    pub fn allow_set_foreground_window(&mut self, _pid: u32) {
         #[cfg(windows)]
         {
             use windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 
             unsafe {
-                if let Err(e) = AllowSetForegroundWindow(pid) {
+                if let Err(e) = AllowSetForegroundWindow(_pid) {
                     debug!("[AllowSetForegroundWindow] error: {e}");
                 }
             }
