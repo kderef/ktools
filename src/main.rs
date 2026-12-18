@@ -45,6 +45,8 @@ fn main() {
         .window(iced::window::Settings {
             min_size: Some(WINDOW_MIN_SIZE.into()),
             icon: window::icon(),
+            // needed to draw rounded corners ourselves, see `WindowHandler::set_rounded_corners`
+            transparent: cfg!(target_os = "linux"),
             ..Default::default()
         })
         .title(App::title)
@@ -54,6 +56,7 @@ fn main() {
         .centered()
         .font(ICON_FONT_BYTES)
         .theme(App::theme)
+        .style(App::style)
         .subscription(App::subscription)
         .run()
         .unwrap();
@@ -92,6 +95,17 @@ impl App {
 
     fn theme(&self) -> iced::Theme {
         self.theme.into()
+    }
+
+    fn style(&self, theme: &iced::Theme) -> iced::theme::Style {
+        let mut style = iced::theme::default(theme);
+
+        // on linux the window is transparent and the background is drawn (with rounded corners)
+        // by `WindowHandler::container`.
+        if cfg!(target_os = "linux") {
+            style.background_color = iced::Color::TRANSPARENT;
+        }
+        style
     }
 
     fn subscription(&self) -> Subscription<Message> {

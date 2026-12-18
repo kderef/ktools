@@ -138,6 +138,12 @@ impl Sidebar {
                 background: Some(iced::Background::Color(
                     theme.extended_palette().background.weaker.color,
                 )),
+                border: iced::Border {
+                    radius: iced::border::Radius::default()
+                        .top_left(crate::window::corner_radius_inner())
+                        .bottom_left(crate::window::corner_radius_inner()),
+                    ..Default::default()
+                },
                 ..Default::default()
             })
             .width(220);

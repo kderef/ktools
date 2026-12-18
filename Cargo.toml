@@ -86,3 +86,10 @@ windows = {
 # rustls on non-windows targets, so no system OpenSSL is required to build or run
 [target.'cfg(not(windows))'.dependencies]
 minreq = { version = "2.14.1", features = ["https-rustls"] }
+
+# softbuffer (used by tiny-skia) can't do transparent windows on wayland, which the
+# rounded corners need, so use wgpu on linux. tiny-skia stays as fallback renderer.
+[target.'cfg(target_os = "linux")'.dependencies.iced]
+version = "0.14.0"
+default-features = false
+features = ["wgpu"]

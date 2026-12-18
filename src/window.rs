@@ -19,6 +19,15 @@ use crate::base::{BACKGROUND_TRANSPARENT, BOLD_DEFAULT};
 /// The space taken up by the top decorations (buttons, title bar text)
 pub const DECORATIONS_HEIGHT: f32 = 40.0;
 
+/// Radius of the window corners, when rounded corners are supported
+pub const CORNER_RADIUS: f32 = 8.0;
+
+/// Radius for elements touching a window corner. On linux the corners are not clipped by the
+/// compositor (like DWM does on windows), so they need to be rounded themselves.
+pub const fn corner_radius_inner() -> f32 {
+    if cfg!(target_os = "linux") { CORNER_RADIUS } else { 0.0 }
+}
+
 /// Minimum thickness of the invisible areas at the window edges used for resizing
 const MIN_RESIZE_MARGIN: f32 = 5.0;
 
@@ -93,7 +102,7 @@ impl WindowHandler {
             Message::GotRawID(raw_id) => {
                 let use_rounded = self.set_rounded_corners(raw_id);
 
-                self.window_border_radius = if use_rounded { 8.0 } else { 0.0 };
+                self.window_border_radius = if use_rounded { CORNER_RADIUS } else { 0.0 };
             }
             Message::Close => {
                 if let Some(id) = self.window_id {
@@ -154,7 +163,11 @@ impl WindowHandler {
             return succeeded;
         }
 
-        #[cfg(not(windows))]
+        // The window is transparent (see main.rs), `container()` draws the rounded background.
+        #[cfg(target_os = "linux")]
+        return true;
+
+        #[cfg(not(any(windows, target_os = "linux")))]
         return false;
     }
     /// Creates the margins around the windows where the user can drag to resize
@@ -207,9 +220,13 @@ impl WindowHandler {
         container(content)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(|_theme: &Theme| container::Style {
+            .style(|theme: &Theme| container::Style {
                 text_color: None,
-                background: None,
+                // on windows the background is drawn by iced itself, on linux the window is
+                // transparent so we draw it here to get rounded corners.
+                background: cfg!(target_os = "linux").then(|| {
+                    Background::Color(theme.extended_palette().background.base.color)
+                }),
                 border: Border {
                     color: Color::TRANSPARENT,
                     width: 0.0,
@@ -259,6 +276,10 @@ impl WindowHandler {
                 background: Some(Background::Color(
                     theme.extended_palette().background.base.color,
                 )),
+                border: Border {
+                    radius: Radius::default().top_right(corner_radius_inner()),
+                    ..Default::default()
+                },
                 ..Default::default()
             });
 
