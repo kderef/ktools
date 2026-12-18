@@ -19,6 +19,9 @@ use crate::base::{BACKGROUND_TRANSPARENT, BOLD_DEFAULT};
 /// The space taken up by the top decorations (buttons, title bar text)
 pub const DECORATIONS_HEIGHT: f32 = 40.0;
 
+/// Minimum thickness of the invisible areas at the window edges used for resizing
+const MIN_RESIZE_MARGIN: f32 = 5.0;
+
 /// Will return `Some(icon)` ONLY in release builds, else `None`
 pub fn icon() -> Option<iced::window::Icon> {
     #[cfg(not(debug_assertions))]
@@ -162,7 +165,9 @@ impl WindowHandler {
     pub fn resize_areas(&self) -> [Element<'_, crate::Message>; 3] {
         let resize_area = |dir, int| {
             let f = Length::Fill;
-            let m = Length::from(self.window_border_radius / 1.5);
+            // without rounded corners (e.g. on linux) the radius is 0, which would make
+            // the areas impossible to grab, so always keep a minimum size.
+            let m = Length::from((self.window_border_radius / 1.5).max(MIN_RESIZE_MARGIN));
 
             let (w, h) = match dir {
                 Direction::North | Direction::South => (f, m),
