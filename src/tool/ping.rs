@@ -90,6 +90,12 @@ fn ping_stream(host: String, child_handle: ChildHandle) -> impl futures::Stream<
         #[cfg(windows)]
         proc.creation_flags(CREATE_NO_WINDOW.0);
 
+        // unlike on windows, ping keeps going forever by default, so match windows' 4 pings
+        #[cfg(not(windows))]
+        if !extra_args.iter().any(|a| a.starts_with("-c")) {
+            proc.args(["-c", "4"]);
+        }
+
         let mut child = match proc
             .arg(host_addr)
             .args(extra_args)

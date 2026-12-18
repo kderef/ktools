@@ -8,8 +8,10 @@ pub struct Error {
 #[derive(Debug)]
 pub(crate) enum ErrorKind {
     Utf8(std::str::Utf8Error),
+    #[cfg(windows)]
     FromUtf16(widestring::error::Utf16Error),
     Io(::std::io::Error),
+    #[cfg(windows)]
     Os(u32),
 }
 
@@ -17,8 +19,10 @@ impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match &self.kind {
             ErrorKind::Utf8(err) => write!(f, "Utf8 error: {}", err),
+            #[cfg(windows)]
             ErrorKind::FromUtf16(err) => write!(f, "FromUtf16 error: {}", err),
             ErrorKind::Io(err) => write!(f, "IO error: {}", err),
+            #[cfg(windows)]
             ErrorKind::Os(err) => write!(f, "OS error: {}", err),
         }
     }
@@ -28,8 +32,10 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match &self.kind {
             ErrorKind::Utf8(err) => Some(err),
+            #[cfg(windows)]
             ErrorKind::FromUtf16(err) => Some(err),
             ErrorKind::Io(err) => Some(err),
+            #[cfg(windows)]
             ErrorKind::Os(_) => None,
         }
     }
@@ -45,6 +51,7 @@ impl From<std::str::Utf8Error> for Error {
     }
 }
 
+#[cfg(windows)]
 impl From<widestring::error::Utf16Error> for Error {
     fn from(err: widestring::error::Utf16Error) -> Self {
         Error {

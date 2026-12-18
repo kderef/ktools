@@ -46,7 +46,6 @@ tokio      = "1.52.3"
 ipconfig   = { path = "ipconfig" }
 iced_fonts = { version = "0.3.0",   features = ["codicon"] }
 serde      = { version = "1.0.228", features = ["derive"] }
-minreq     = { version = "2.14.1",  features = ["https-native"] }
 sysinfo    = { version = "0.39.2",  default-features = false, features = ["disk", "system"] }
 
 # We disable wgpu to use only tiny-skia, since it saves ~5MB on the EXE and has faster startup
@@ -69,6 +68,7 @@ features = [
 ]
 
 [target.'cfg(windows)'.dependencies]
+minreq = { version = "2.14.1", features = ["https-native"] }
 windows = {
   version = "0.62.2",
   features = [
@@ -82,3 +82,7 @@ windows = {
   ]
 }
 
+
+# rustls on non-windows targets, so no system OpenSSL is required to build or run
+[target.'cfg(not(windows))'.dependencies]
+minreq = { version = "2.14.1", features = ["https-rustls"] }

@@ -19,7 +19,7 @@ fn get_build_date() -> String {
     else if cfg!(target_os = "linux") {
     String::from_utf8(
         Command::new("date")
-            .args(["+\"%D\""])
+            .args(["+%D"])
             .output().unwrap().stdout
     ).unwrap()
     } else {

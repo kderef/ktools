@@ -9,7 +9,9 @@ use iced::{
     },
 };
 
-use crate::{base::*, debug, tool::Tool};
+#[cfg(windows)]
+use crate::debug;
+use crate::{base::*, tool::Tool};
 pub use iced::window::Direction;
 
 use crate::base::{BACKGROUND_TRANSPARENT, BOLD_DEFAULT};
@@ -119,7 +121,7 @@ impl WindowHandler {
 
     /// Tries to set the window's corners to be rounded.
     /// returns: `true` on success, `false` on failure.
-    pub fn set_rounded_corners(&self, window_id: u64) -> bool {
+    pub fn set_rounded_corners(&self, _window_id: u64) -> bool {
         #[cfg(windows)]
         unsafe {
             use std::ffi::c_void;
@@ -128,7 +130,7 @@ impl WindowHandler {
             use windows::Win32::Graphics::Dwm::*;
             use windows::Win32::UI::Controls::MARGINS;
 
-            let hwnd = HWND(window_id as *mut _);
+            let hwnd = HWND(_window_id as *mut _);
             let preference = DWMWCP_ROUND;
 
             let succeeded = DwmSetWindowAttribute(
@@ -260,13 +262,13 @@ impl WindowHandler {
     }
 
     /// allow the newly spawned process to grab window focus
-    pub fn allow_set_foreground_window(&mut self, pid: u32) {
+    pub fn allow_set_foreground_window(&mut self, _pid: u32) {
         #[cfg(windows)]
         {
             use windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 
             unsafe {
-                if let Err(e) = AllowSetForegroundWindow(pid) {
+                if let Err(e) = AllowSetForegroundWindow(_pid) {
                     debug!("[AllowSetForegroundWindow] error: {e}");
                 }
             }

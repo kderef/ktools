@@ -16,8 +16,4 @@ mod platform;
 #[allow(dead_code)]
 mod platform;
 
-#[cfg(target_os = "linux")]
-#[path = "linux.rs"]
-mod platform;
-
 pub use self::platform::*;
