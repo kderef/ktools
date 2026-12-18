@@ -82,7 +82,11 @@ impl Tool for Homescreen {
                             .strip_prefix("Windows OS Build ")
                             .unwrap_or(&kernel_version);
 
-                        format!("{description_long} ({kernel_version}) {arch}")
+                        if cfg!(windows) {
+                            format!("{description_long} ({kernel_version}) {arch}")
+                        } else {
+                            format!("{description_long} {arch}")
+                        }
                     }
                     _ => r.to_string(),
                 });
